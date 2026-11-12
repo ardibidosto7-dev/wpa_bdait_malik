@@ -1,0 +1,584 @@
+{
+  "settings": {
+    "store_name": "cafe bdait malik",
+    "tagline": "Racikan segar & kebutuhan harian, satu keranjang.",
+    "address": "Jl. Malik Raya No. 12, dekat pasar",
+    "phone": "0812-3456-7890",
+    "whatsapp": "6281234567890",
+    "open_hours": "08.00 - 22.00",
+    "maps_url": "https://maps.google.com/?q=cafe+bdait+malik",
+    "tax_percent": "0",
+    "service_percent": "0",
+    "delivery_fee": "8000",
+    "delivery_max_km": "5",
+    "min_order": "0",
+    "cash_note": "Bayar di kasir setelah pesanan dikonfirmasi.",
+    "transfer_note": "Transfer ke rekening toko, lalu tunjukkan bukti ke kasir.",
+    "order_expiry_minutes": "30",
+    "payment_cash_enabled": "1",
+    "payment_transfer_enabled": "1",
+    "bank_account": "BCA 1234567890",
+    "bank_holder": "cafe bdait malik",
+    "receipt_footer": "Terima kasih sudah mampir. Sampai jumpa lagi!",
+    "loyalty_rate": "1",
+    "loyalty_min_spend": "20000",
+    "delivery_note": "Antar hanya dalam radius toko, konfirmasi via WhatsApp."
+  },
+  "users": [
+    {
+      "name": "Admin Toko",
+      "username": "admin",
+      "role": "admin",
+      "pin": "246810",
+      "phone": "6281200000001"
+    },
+    {
+      "name": "Kasir Shift 1",
+      "username": "kasir",
+      "role": "kasir",
+      "pin": "112233",
+      "phone": "6281200000002"
+    }
+  ],
+  "tables": [
+    {
+      "code": "01",
+      "name": "Meja 01"
+    },
+    {
+      "code": "02",
+      "name": "Meja 02"
+    },
+    {
+      "code": "03",
+      "name": "Meja 03"
+    },
+    {
+      "code": "04",
+      "name": "Meja 04"
+    },
+    {
+      "code": "05",
+      "name": "Meja 05"
+    },
+    {
+      "code": "06",
+      "name": "Meja 06"
+    },
+    {
+      "code": "07",
+      "name": "Meja 07"
+    },
+    {
+      "code": "08",
+      "name": "Meja 08"
+    },
+    {
+      "code": "09",
+      "name": "Meja 09"
+    },
+    {
+      "code": "10",
+      "name": "Meja 10"
+    }
+  ],
+  "categories": [
+    {
+      "slug": "kopi",
+      "name": "Kopi",
+      "section": "cafe",
+      "sort": 1
+    },
+    {
+      "slug": "non-kopi",
+      "name": "Non-Kopi",
+      "section": "cafe",
+      "sort": 2
+    },
+    {
+      "slug": "makanan",
+      "name": "Makanan",
+      "section": "cafe",
+      "sort": 3
+    },
+    {
+      "slug": "snack",
+      "name": "Snack",
+      "section": "kelontong",
+      "sort": 4
+    },
+    {
+      "slug": "minuman-kemasan",
+      "name": "Minuman Kemasan",
+      "section": "kelontong",
+      "sort": 5
+    },
+    {
+      "slug": "kebutuhan-harian",
+      "name": "Kebutuhan Harian",
+      "section": "kelontong",
+      "sort": 6
+    }
+  ],
+  "products": [
+    {
+      "slug": "es-kopi-susu",
+      "name": "Es kopi susu",
+      "category": "kopi",
+      "section": "cafe",
+      "description": "Kopi arabika, gula aren, dan susu segar. Racikan andalan yang dibuat saat dipesan.",
+      "price": 18000,
+      "image": "/images/foto-es-kopi-susu-24.png",
+      "emoji": "☕",
+      "sku": "CF-001",
+      "popular": 1,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [
+        {
+          "name": "Ukuran",
+          "type": "variant",
+          "required": 1,
+          "max_select": 1,
+          "values": [
+            {
+              "label": "Reguler",
+              "delta": 0,
+              "default": 1
+            },
+            {
+              "label": "Large",
+              "delta": 4000,
+              "default": 0
+            }
+          ]
+        },
+        {
+          "name": "Gula",
+          "type": "variant",
+          "required": 1,
+          "max_select": 1,
+          "values": [
+            {
+              "label": "Normal",
+              "delta": 0,
+              "default": 1
+            },
+            {
+              "label": "Less sugar",
+              "delta": 0,
+              "default": 0
+            },
+            {
+              "label": "Tanpa gula",
+              "delta": 0,
+              "default": 0
+            }
+          ]
+        },
+        {
+          "name": "Tambahan",
+          "type": "addon",
+          "required": 0,
+          "max_select": 2,
+          "values": [
+            {
+              "label": "Boba",
+              "delta": 3000,
+              "default": 0
+            },
+            {
+              "label": "Cream",
+              "delta": 2500,
+              "default": 0
+            },
+            {
+              "label": "Extra shot",
+              "delta": 5000,
+              "default": 0
+            }
+          ]
+        }
+      ],
+      "cost": 8000
+    },
+    {
+      "slug": "kopi-aren",
+      "name": "Kopi aren",
+      "category": "kopi",
+      "section": "cafe",
+      "description": "Espresso dengan gula aren cair dan susu. Manisnya pas, tidak berlebihan.",
+      "price": 20000,
+      "image": "/images/foto-es-kopi-susu-41.png",
+      "emoji": "🧋",
+      "sku": "CF-002",
+      "popular": 1,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [
+        {
+          "name": "Suhu",
+          "type": "variant",
+          "required": 1,
+          "max_select": 1,
+          "values": [
+            {
+              "label": "Es",
+              "delta": 0,
+              "default": 1
+            },
+            {
+              "label": "Panas",
+              "delta": 0,
+              "default": 0
+            }
+          ]
+        },
+        {
+          "name": "Tambahan",
+          "type": "addon",
+          "required": 0,
+          "max_select": 2,
+          "values": [
+            {
+              "label": "Boba",
+              "delta": 3000,
+              "default": 0
+            },
+            {
+              "label": "Extra shot",
+              "delta": 5000,
+              "default": 0
+            }
+          ]
+        }
+      ],
+      "cost": 9000
+    },
+    {
+      "slug": "americano",
+      "name": "Americano",
+      "category": "kopi",
+      "section": "cafe",
+      "description": "Dua shot espresso dengan air. Pilihan ringan untuk menemani kerja.",
+      "price": 15000,
+      "image": "/images/foto-es-kopi-susu-90.png",
+      "emoji": "☕",
+      "sku": "CF-003",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [
+        {
+          "name": "Suhu",
+          "type": "variant",
+          "required": 1,
+          "max_select": 1,
+          "values": [
+            {
+              "label": "Es",
+              "delta": 0,
+              "default": 1
+            },
+            {
+              "label": "Panas",
+              "delta": 0,
+              "default": 0
+            }
+          ]
+        }
+      ],
+      "cost": 7000
+    },
+    {
+      "slug": "matcha-latte",
+      "name": "Matcha latte",
+      "category": "non-kopi",
+      "section": "cafe",
+      "description": "Matcha Jepang dengan susu segar, disaring halus tanpa gumpalan.",
+      "price": 22000,
+      "image": null,
+      "emoji": "🍵",
+      "sku": "CF-004",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [
+        {
+          "name": "Ukuran",
+          "type": "variant",
+          "required": 1,
+          "max_select": 1,
+          "values": [
+            {
+              "label": "Reguler",
+              "delta": 0,
+              "default": 1
+            },
+            {
+              "label": "Large",
+              "delta": 4000,
+              "default": 0
+            }
+          ]
+        }
+      ],
+      "cost": 10000
+    },
+    {
+      "slug": "teh-tarik",
+      "name": "Teh tarik",
+      "category": "non-kopi",
+      "section": "cafe",
+      "description": "Teh hitam pekat dengan susu kental manis, dikocok hingga berbusa.",
+      "price": 16000,
+      "image": null,
+      "emoji": "🥛",
+      "sku": "CF-005",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [],
+      "cost": 7000
+    },
+    {
+      "slug": "roti-bakar-cokelat",
+      "name": "Roti bakar cokelat",
+      "category": "makanan",
+      "section": "cafe",
+      "description": "Renyah di luar, lembut di dalam. Isian cokelat lumer.",
+      "price": 18000,
+      "image": null,
+      "emoji": "🍞",
+      "sku": "CF-006",
+      "popular": 1,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [
+        {
+          "name": "Tambahan",
+          "type": "addon",
+          "required": 0,
+          "max_select": 2,
+          "values": [
+            {
+              "label": "Keju",
+              "delta": 5000,
+              "default": 0
+            },
+            {
+              "label": "Susu",
+              "delta": 3000,
+              "default": 0
+            }
+          ]
+        }
+      ],
+      "cost": 8000
+    },
+    {
+      "slug": "roti-bakar-keju",
+      "name": "Roti bakar keju",
+      "category": "makanan",
+      "section": "cafe",
+      "description": "Roti bakar garing dengan keju cheddar parut tebal.",
+      "price": 20000,
+      "image": null,
+      "emoji": "🧀",
+      "sku": "CF-007",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [],
+      "cost": 9000
+    },
+    {
+      "slug": "pisang-goreng",
+      "name": "Pisang goreng",
+      "category": "makanan",
+      "section": "cafe",
+      "description": "Pisang kepok goreng renyah, disajikan hangat dengan taburan gula halus.",
+      "price": 15000,
+      "image": null,
+      "emoji": "🍌",
+      "sku": "CF-008",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [],
+      "cost": 7000
+    },
+    {
+      "slug": "kentang-goreng",
+      "name": "Kentang goreng",
+      "category": "makanan",
+      "section": "cafe",
+      "description": "Kentang potong lurus, digoreng garing, ditaburi bumbu rumput laut.",
+      "price": 18000,
+      "image": "/images/foto-keripik-kentang-57.png",
+      "emoji": "🍟",
+      "sku": "CF-009",
+      "popular": 0,
+      "track_stock": 0,
+      "stock": 0,
+      "min_stock": 0,
+      "options": [],
+      "cost": 8000
+    },
+    {
+      "slug": "keripik-kentang",
+      "name": "Keripik kentang",
+      "category": "snack",
+      "section": "kelontong",
+      "description": "Kemasan 60 g. Renyah, gurih, cocok untuk camilan di rumah.",
+      "price": 8000,
+      "image": "/images/foto-keripik-kentang-57.png",
+      "emoji": "🥔",
+      "sku": "KL-001",
+      "popular": 1,
+      "track_stock": 1,
+      "stock": 24,
+      "min_stock": 6,
+      "options": [],
+      "cost": 3500
+    },
+    {
+      "slug": "kacang-goreng",
+      "name": "Kacang goreng",
+      "category": "snack",
+      "section": "kelontong",
+      "description": "Kacang tanah goreng kemasan 100 g, gurih dan tidak berminyak.",
+      "price": 6000,
+      "image": null,
+      "emoji": "🥜",
+      "sku": "KL-002",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 40,
+      "min_stock": 10,
+      "options": [],
+      "cost": 2500
+    },
+    {
+      "slug": "air-mineral-600ml",
+      "name": "Air mineral 600 ml",
+      "category": "minuman-kemasan",
+      "section": "kelontong",
+      "description": "Air mineral botol 600 ml, dingin bila diambil dari kulkas.",
+      "price": 5000,
+      "image": null,
+      "emoji": "💧",
+      "sku": "KL-003",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 60,
+      "min_stock": 12,
+      "options": [],
+      "cost": 2500
+    },
+    {
+      "slug": "teh-botol",
+      "name": "Teh botol",
+      "category": "minuman-kemasan",
+      "section": "kelontong",
+      "description": "Teh manis dalam kemasan botol 350 ml.",
+      "price": 6000,
+      "image": null,
+      "emoji": "🍶",
+      "sku": "KL-004",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 18,
+      "min_stock": 6,
+      "options": [],
+      "cost": 2500
+    },
+    {
+      "slug": "mie-instan-goreng",
+      "name": "Mie instan goreng",
+      "category": "kebutuhan-harian",
+      "section": "kelontong",
+      "description": "Mie instan goreng satu bungkus, stok selalu diperbarui.",
+      "price": 4000,
+      "image": null,
+      "emoji": "🍜",
+      "sku": "KL-005",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 80,
+      "min_stock": 20,
+      "options": [],
+      "cost": 2000
+    },
+    {
+      "slug": "kopi-sachet",
+      "name": "Kopi sachet",
+      "category": "kebutuhan-harian",
+      "section": "kelontong",
+      "description": "Kopi instan sachet, praktis untuk seduh di rumah.",
+      "price": 2500,
+      "image": null,
+      "emoji": "☕",
+      "sku": "KL-006",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 100,
+      "min_stock": 24,
+      "options": [],
+      "cost": 1000
+    },
+    {
+      "slug": "gula-pasir-1kg",
+      "name": "Gula pasir 1 kg",
+      "category": "kebutuhan-harian",
+      "section": "kelontong",
+      "description": "Gula pasir kemasan 1 kg.",
+      "price": 15000,
+      "image": null,
+      "emoji": "🧂",
+      "sku": "KL-007",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 12,
+      "min_stock": 5,
+      "options": [],
+      "cost": 7000
+    },
+    {
+      "slug": "telur-1kg",
+      "name": "Telur 1 kg",
+      "category": "kebutuhan-harian",
+      "section": "kelontong",
+      "description": "Telur ayam segar, ditimbang per kilogram.",
+      "price": 28000,
+      "image": null,
+      "emoji": "🥚",
+      "sku": "KL-008",
+      "popular": 0,
+      "track_stock": 1,
+      "stock": 10,
+      "min_stock": 4,
+      "options": [],
+      "cost": 12500
+    }
+  ],
+  "promos": [
+    {
+      "code": "HEMAT5",
+      "title": "Diskon 5% min. belanja Rp25.000",
+      "type": "percent",
+      "value": 5,
+      "max_discount": 5000,
+      "min_spend": 25000,
+      "active": 1
+    }
+  ]
+}
