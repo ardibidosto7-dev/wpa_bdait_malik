@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/settings";
 import { formatIDR } from "@/lib/money";
 
 export const metadata = { title: "Info toko" };
+export const dynamic = "force-dynamic";
 
 export default async function InfoPage() {
   const settings = await getSettings();
