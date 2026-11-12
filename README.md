@@ -17,15 +17,10 @@ Dokumen kebutuhan: [`PRD.md`](./PRD.md).
 | Styling | **Tailwind CSS 4** (design token dari mockup Figma) |
 | State klien | **Zustand** (keranjang, persist ke `localStorage`) |
 | Offline / cache lokal | **Dexie (IndexedDB)** + **Service Worker** + manifest PWA |
-| Database | **MySQL** — dapat memakai InfinityFree bila host mengizinkan koneksi dari server aplikasi |
-| Akses DB | **mysql2** dengan SQL langsung (tanpa ORM) |
+| Database | **PostgreSQL** di **Neon** |
+| Akses DB | **node-postgres (`pg`)** dengan SQL langsung (tanpa ORM) |
 | Auth staf | PIN (scrypt) + cookie sesi HMAC `httpOnly`, berlaku 8 jam |
 | Deploy | **Vercel** (Node.js runtime untuk route API) |
-
-> **Catatan koneksi InfinityFree:** database InfinityFree umumnya hanya bisa diakses dari akun hosting
-> mereka. Jika aplikasi dijalankan di Vercel atau komputer lokal, koneksi database dapat diblokir.
-> Pastikan host mengizinkan koneksi dari server aplikasi sebelum menjalankan migrasi. Jika tidak,
-> gunakan penyedia MySQL yang mendukung koneksi eksternal.
 
 ---
 
@@ -38,7 +33,7 @@ npm run dev
 
 Buka <http://localhost:3000>.
 
-Tanpa konfigurasi database (`DB_HOST` atau `DATABASE_URL`), aplikasi otomatis berjalan dalam **mode demo**:
+Tanpa konfigurasi database (`DATABASE_URL`), aplikasi otomatis berjalan dalam **mode demo**:
 
 - katalog, kategori, meja, dan pengaturan dibaca dari [`db/seed.json`](./db/seed.json);
 - keranjang, checkout, dan halaman status tetap bisa dibuka;
@@ -59,52 +54,19 @@ Tanpa konfigurasi database (`DB_HOST` atau `DATABASE_URL`), aplikasi otomatis be
 
 ---
 
-## 3. Menyiapkan database MySQL
+## 3. Menyiapkan database Neon
 
-### InfinityFree
-
-1. Buat database MySQL dari panel hosting dan catat hostname, nama database, username, dan password.
-   Gunakan nilai persis yang ditampilkan di panel MySQL Databases.
-2. Salin `.env.example` menjadi `.env.local`, lalu isi variabel `DB_HOST`, `DB_PORT`, `DB_NAME`,
-   `DB_USER`, `DB_PASSWORD`, dan `DB_SSL` sesuai nilai dari panel. Template sudah berisi contoh.
-3. Pastikan host database menerima koneksi dari tempat aplikasi dijalankan. InfinityFree dapat
-   membatasi koneksi luar, sehingga koneksi dari komputer lokal atau Vercel bisa gagal.
-4. Jalankan migrasi dan seed dari lingkungan yang diizinkan:
+1. Salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dengan connection string **pooled** dari Neon. Jika Neon CLI sudah menautkan proyek, variabel ini dapat diisi otomatis.
+2. `DATABASE_URL_UNPOOLED` boleh diisi dengan connection string direct/unpooled untuk script migrasi dan seed. Script memilih URL ini bila tersedia.
+3. Isi `AUTH_SECRET` dengan string acak minimal 32 karakter; buat dengan `openssl rand -base64 32`. Nilai ini dipakai untuk menandatangani cookie sesi dan wajib di produksi.
+4. Buat tabel dan data awal:
 
    ```bash
    npm run db:migrate
    npm run db:seed
    ```
 
-### Alternatif: TiDB Serverless
-
-1. Daftar di <https://tidbcloud.com> → **Create Cluster** → pilih **Serverless**.
-2. Setelah cluster aktif, buka **Connect** dan salin connection string. Bentuknya:
-
-   ```text
-   mysql://<user>:<password>@gateway01.<region>.prod.aws.tidbcloud.com:4000/<database>?ssl={"rejectUnauthorized":true}
-   ```
-
-3. Buat file `.env.local` (atau isi Environment Variables di Vercel) berisi:
-
-   ```env
-   DATABASE_URL="mysql://user:pass@host:4000/bdait_malik?ssl={\"rejectUnauthorized\":true}"
-   AUTH_SECRET="string-acak-minimal-32-karakter"
-   ```
-
-   - Jika database belum ada, buat dulu lewat SQL editor TiDB: `CREATE DATABASE bdait_malik;`
-   - `AUTH_SECRET` bisa dibuat dengan `openssl rand -base64 32` (atau string acak panjang lain).
-     Nilai ini dipakai untuk menandatangani cookie sesi — **wajib** di produksi.
-   - TLS diaktifkan otomatis untuk host `*.tidbcloud.com`, tetapi parameter `ssl` tetap disarankan.
-
-4. Jalankan migrasi dan seed:
-
-   ```bash
-   npm run db:migrate
-   npm run db:seed
-   ```
-
-   `db:seed` aman dijalankan berulang: data diperbarui, bukan diduplikasi.
+   `db:seed` aman dijalankan berulang: data diperbarui, bukan diduplikasi. Aplikasi ini tidak memindahkan data dari database MySQL lama; schema baru dimulai dari data seed.
 
 ### Akun staf hasil seeding
 
@@ -121,12 +83,8 @@ Tanpa konfigurasi database (`DB_HOST` atau `DATABASE_URL`), aplikasi otomatis be
 `orders`, `order_items`, `order_status_history`, `payments`, `refund_requests`, `stock_movements`,
 `shifts`, `promos`, `loyalty_points`, `audit_logs`.
 
-`db:migrate` menjalankan `schema.sql` lalu menyinkronkan kolom/indeks baru yang belum ada di
-database lama (mis. `products.cost`, `orders.shift_id`, `payments.cash_received`), jadi aman
-dijalankan pada database yang sudah berisi data.
-
-TiDB Serverless tidak mengaktifkan foreign key, jadi relasi dan konsistensi dijaga di lapisan
-aplikasi (`src/lib/orders.ts`), termasuk pengurangan/restorasi stok dan transisi status pesanan.
+`db:migrate` membuat tabel PostgreSQL dari `db/schema.sql`. Gunakan database Neon baru atau kosong;
+perintah `db:reset` menghapus semua tabel dan data di branch yang dikonfigurasi.
 
 ---
 
@@ -147,7 +105,7 @@ aplikasi (`src/lib/orders.ts`), termasuk pengurangan/restorasi stok dan transisi
 
    | Key | Nilai |
    | --- | --- |
-   | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | kredensial MySQL |
+   | `DATABASE_URL` | pooled connection string PostgreSQL dari Neon |
    | `AUTH_SECRET` | string acak ≥ 32 karakter |
 
 4. **Deploy**. Setelah selesai, jalankan migrasi & seed sekali dari lingkungan yang bisa terhubung
@@ -156,7 +114,7 @@ aplikasi (`src/lib/orders.ts`), termasuk pengurangan/restorasi stok dan transisi
 
 Catatan Vercel:
 
-- Semua route `/api/*` memakai `runtime = "nodejs"` karena `mysql2` butuh TCP.
+- Semua route `/api/*` memakai `runtime = "nodejs"` untuk koneksi PostgreSQL.
 - Status pesanan diperbarui dengan polling 5 detik di halaman pelanggan — tidak butuh WebSocket.
 - Service worker (`public/sw.js`) menyimpan app shell, halaman terakhir, dan katalog
   (stale-while-revalidate). API pesanan/auth **tidak pernah** di-cache.
@@ -246,7 +204,7 @@ src/
   lib/              # db, auth, guard, catalog, orders, admin, shifts, reports,
                     # settings, cart-store, offline-db, dll.
 db/
-  schema.sql        # skema MySQL/TiDB
+  schema.sql        # skema PostgreSQL/Neon
   seed.json         # data awal + fallback mode demo
 scripts/
   migrate.mjs seed.mjs env.mjs make-icons.mjs
@@ -263,7 +221,7 @@ Seluruh modul inti PRD sudah tersedia: katalog & checkout publik, pembayaran tun
 verifikasi kasir, POS walk-in + shift kas, promo/voucher, refund berjenjang, loyalitas pelanggan,
 CRUD produk/kategori/stok, meja + QR, pengguna & peran, pengaturan toko, laporan + ekspor CSV,
 dan jejak audit. Aplikasi berjalan dalam mode demo tanpa database dan siap dideploy ke Vercel
-dengan TiDB Serverless.
+dengan PostgreSQL di Neon.
 
 Kandidat iterasi berikutnya:
 

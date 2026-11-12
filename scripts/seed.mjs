@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { randomBytes, scryptSync } from "node:crypto";
-import mysql from "mysql2/promise";
-import { loadEnv, poolConfig } from "./env.mjs";
+import { Client } from "pg";
+import { databaseConfig, loadEnv } from "./env.mjs";
 
 loadEnv();
 
@@ -14,33 +14,42 @@ function hashPin(pin) {
   return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
 }
 
+function bind(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
 async function main() {
-  const connection = await mysql.createConnection(poolConfig());
+  const connection = new Client(databaseConfig());
+  await connection.connect();
+
+  const run = (sql, params = []) => connection.query(bind(sql), params);
 
   try {
     for (const [key, value] of Object.entries(seed.settings)) {
-      await connection.query(
-        "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+      await run(
+        `INSERT INTO settings ("key", "value") VALUES (?, ?)
+         ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
         [key, String(value)],
       );
     }
     console.log(`✓ ${Object.keys(seed.settings).length} pengaturan toko`);
 
     for (const user of seed.users) {
-      await connection.query(
+      await run(
         `INSERT INTO users (name, username, role, phone, pin_hash, active)
          VALUES (?, ?, ?, ?, ?, 1)
-         ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role), phone = VALUES(phone),
-           pin_hash = VALUES(pin_hash), active = 1`,
+         ON CONFLICT (username) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role,
+           phone = EXCLUDED.phone, pin_hash = EXCLUDED.pin_hash, active = 1`,
         [user.name, user.username, user.role, user.phone ?? null, hashPin(user.pin)],
       );
     }
     console.log(`✓ ${seed.users.length} akun staf (PIN di-reset ke nilai seed)`);
 
     for (const table of seed.tables) {
-      await connection.query(
+      await run(
         `INSERT INTO tables (code, name, active) VALUES (?, ?, 1)
-         ON DUPLICATE KEY UPDATE name = VALUES(name), active = 1`,
+         ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, active = 1`,
         [table.code, table.name],
       );
     }
@@ -48,13 +57,13 @@ async function main() {
 
     const categoryIds = new Map();
     for (const category of seed.categories) {
-      await connection.query(
+      await run(
         `INSERT INTO categories (slug, name, section, sort_order, active) VALUES (?, ?, ?, ?, 1)
-         ON DUPLICATE KEY UPDATE name = VALUES(name), section = VALUES(section),
-           sort_order = VALUES(sort_order), active = 1`,
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, section = EXCLUDED.section,
+           sort_order = EXCLUDED.sort_order, active = 1`,
         [category.slug, category.name, category.section, category.sort],
       );
-      const [rows] = await connection.query("SELECT id FROM categories WHERE slug = ? LIMIT 1", [
+      const { rows } = await run("SELECT id FROM categories WHERE slug = ? LIMIT 1", [
         category.slug,
       ]);
       categoryIds.set(category.slug, rows[0].id);
@@ -65,15 +74,16 @@ async function main() {
       const categoryId = categoryIds.get(product.category);
       if (!categoryId) throw new Error(`Kategori ${product.category} tidak ditemukan`);
 
-      await connection.query(
+      await run(
         `INSERT INTO products
           (category_id, slug, name, section, description, price, cost, sku, image, emoji,
            track_stock, stock, min_stock, is_available, is_popular, archived)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0)
-         ON DUPLICATE KEY UPDATE category_id = VALUES(category_id), name = VALUES(name),
-           section = VALUES(section), description = VALUES(description), price = VALUES(price),
-           cost = VALUES(cost), sku = VALUES(sku), image = VALUES(image), emoji = VALUES(emoji),
-           is_popular = VALUES(is_popular), archived = 0`,
+         ON CONFLICT (slug) DO UPDATE SET category_id = EXCLUDED.category_id,
+           name = EXCLUDED.name, section = EXCLUDED.section, description = EXCLUDED.description,
+           price = EXCLUDED.price, cost = EXCLUDED.cost, sku = EXCLUDED.sku,
+           image = EXCLUDED.image, emoji = EXCLUDED.emoji,
+           is_popular = EXCLUDED.is_popular, archived = 0, updated_at = CURRENT_TIMESTAMP`,
         [
           categoryId,
           product.slug,
@@ -92,25 +102,25 @@ async function main() {
         ],
       );
 
-      const [productRows] = await connection.query("SELECT id FROM products WHERE slug = ? LIMIT 1", [
+      const { rows: productRows } = await run("SELECT id FROM products WHERE slug = ? LIMIT 1", [
         product.slug,
       ]);
       const productId = productRows[0].id;
 
-      const [options] = await connection.query(
+      const { rows: options } = await run(
         "SELECT id FROM product_options WHERE product_id = ?",
         [productId],
       );
       for (const option of options) {
-        await connection.query("DELETE FROM product_option_values WHERE option_id = ?", [option.id]);
+        await run("DELETE FROM product_option_values WHERE option_id = ?", [option.id]);
       }
-      await connection.query("DELETE FROM product_options WHERE product_id = ?", [productId]);
+      await run("DELETE FROM product_options WHERE product_id = ?", [productId]);
 
       let optionOrder = 0;
       for (const option of product.options ?? []) {
-        const [optionResult] = await connection.query(
+        const { rows: optionRows } = await run(
           `INSERT INTO product_options (product_id, name, type, required, max_select, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
           [
             productId,
             option.name,
@@ -123,10 +133,16 @@ async function main() {
 
         let valueOrder = 0;
         for (const value of option.values ?? []) {
-          await connection.query(
+          await run(
             `INSERT INTO product_option_values (option_id, label, price_delta, is_default, sort_order)
              VALUES (?, ?, ?, ?, ?)`,
-            [optionResult.insertId, value.label, value.delta ?? 0, value.default ?? 0, valueOrder++],
+            [
+              optionRows[0].id,
+              value.label,
+              value.delta ?? 0,
+              value.default ?? 0,
+              valueOrder++,
+            ],
           );
         }
       }
@@ -134,11 +150,12 @@ async function main() {
     console.log(`✓ ${seed.products.length} produk + varian`);
 
     for (const promo of seed.promos ?? []) {
-      await connection.query(
+      await run(
         `INSERT INTO promos (code, title, type, value, max_discount, min_spend, active)
          VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE title = VALUES(title), type = VALUES(type), value = VALUES(value),
-           max_discount = VALUES(max_discount), min_spend = VALUES(min_spend), active = VALUES(active)`,
+         ON CONFLICT (code) DO UPDATE SET title = EXCLUDED.title, type = EXCLUDED.type,
+           value = EXCLUDED.value, max_discount = EXCLUDED.max_discount,
+           min_spend = EXCLUDED.min_spend, active = EXCLUDED.active`,
         [
           promo.code,
           promo.title,

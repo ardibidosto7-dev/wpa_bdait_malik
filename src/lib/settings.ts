@@ -8,7 +8,7 @@ export async function getSettings(): Promise<Settings> {
   if (!hasDatabase()) return { ...defaults };
 
   try {
-    const rows = await query<{ key: string; value: string }>("SELECT `key`, `value` FROM settings");
+    const rows = await query<{ key: string; value: string }>('SELECT "key", "value" FROM settings');
     const stored = Object.fromEntries(rows.map((row) => [row.key, row.value]));
     return { ...defaults, ...stored };
   } catch (error) {

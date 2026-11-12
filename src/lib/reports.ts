@@ -113,7 +113,7 @@ export async function buildReport(fromParam?: string | null, toParam?: string | 
       params,
     ),
     query<{ day: string | Date; amount: number | null; count: number }>(
-      `SELECT DATE(DATE_ADD(o.paid_at, INTERVAL 7 HOUR)) AS day, SUM(o.total) AS amount, COUNT(*) AS count
+      `SELECT (o.paid_at AT TIME ZONE 'Asia/Jakarta')::date AS day, SUM(o.total) AS amount, COUNT(*) AS count
        FROM orders o WHERE ${paidFilter}
        GROUP BY day ORDER BY day ASC`,
       params,

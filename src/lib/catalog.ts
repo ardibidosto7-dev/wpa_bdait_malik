@@ -224,7 +224,7 @@ export async function getProducts(filter: ProductFilter = {}): Promise<Product[]
     params.push(filter.category);
   }
   if (filter.q) {
-    where.push("(p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)");
+    where.push("(p.name ILIKE ? OR p.description ILIKE ? OR c.name ILIKE ?)");
     const term = `%${filter.q}%`;
     params.push(term, term, term);
   }

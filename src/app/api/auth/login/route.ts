@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   try {
     if (!hasDatabase()) {
       return fail(
-        "Database belum dikonfigurasi. Isi DB_HOST atau DATABASE_URL lalu jalankan db:migrate dan db:seed.",
+        "Database belum dikonfigurasi. Isi DATABASE_URL dari Neon lalu jalankan db:migrate dan db:seed.",
         503,
       );
     }

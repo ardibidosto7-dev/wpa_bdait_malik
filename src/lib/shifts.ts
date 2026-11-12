@@ -39,7 +39,7 @@ function mapShift(row: ShiftRow): Shift {
 function requireDb(): void {
   if (!hasDatabase()) {
     throw new HttpError(
-      "Database belum dikonfigurasi. Isi DB_HOST atau DATABASE_URL lalu jalankan db:migrate dan db:seed.",
+      "Database belum dikonfigurasi. Isi DATABASE_URL dari Neon lalu jalankan db:migrate dan db:seed.",
       503,
     );
   }
@@ -151,7 +151,7 @@ export async function closeShift(
 
   await execute(
     `UPDATE shifts SET status = 'closed', closing_cash = ?, expected_cash = ?, difference = ?,
-       closed_at = UTC_TIMESTAMP() WHERE id = ?`,
+       closed_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [counted, summary.expectedCash, difference, shiftId],
   );
   await recordAudit(actor, "shift.close", "shift", String(shiftId), {

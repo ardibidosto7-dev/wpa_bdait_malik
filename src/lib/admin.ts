@@ -57,7 +57,7 @@ export function slugify(value: string): string {
 function requireDb(): void {
   if (!hasDatabase()) {
     throw new HttpError(
-      "Database belum dikonfigurasi. Isi DB_HOST atau DATABASE_URL lalu jalankan db:migrate dan db:seed.",
+      "Database belum dikonfigurasi. Isi DATABASE_URL dari Neon lalu jalankan db:migrate dan db:seed.",
       503,
     );
   }
@@ -208,7 +208,7 @@ export async function saveProduct(
     await execute(
       `UPDATE products SET category_id = ?, name = ?, section = ?, description = ?, price = ?,
          cost = ?, sku = ?, barcode = ?, image = ?, emoji = ?, track_stock = ?, stock = ?,
-         min_stock = ?, is_available = ?, is_popular = ?
+         min_stock = ?, is_available = ?, is_popular = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         categoryId,
@@ -280,7 +280,7 @@ export async function saveProduct(
 export async function archiveProduct(id: number, actor: string): Promise<void> {
   requireDb();
   const result = await execute(
-    "UPDATE products SET archived = 1, is_available = 0 WHERE id = ?",
+    "UPDATE products SET archived = 1, is_available = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
     [id],
   );
   if (result.affectedRows === 0) throw new HttpError("Produk tidak ditemukan.", 404);
@@ -334,7 +334,10 @@ export async function saveCategory(
       [name, section, sortOrder, id],
     );
     if (result.affectedRows === 0) throw new HttpError("Kategori tidak ditemukan.", 404);
-    await execute("UPDATE products SET section = ? WHERE category_id = ?", [section, id]);
+    await execute(
+      "UPDATE products SET section = ?, updated_at = CURRENT_TIMESTAMP WHERE category_id = ?",
+      [section, id],
+    );
     await recordAudit(actor, "category.update", "category", String(id), { name });
     return;
   }
@@ -441,10 +444,10 @@ export async function adjustStock(
       type = "in";
     }
 
-    await conn.query("UPDATE products SET stock = ?, track_stock = 1 WHERE id = ?", [
-      after,
-      productId,
-    ]);
+    await conn.query(
+      "UPDATE products SET stock = ?, track_stock = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [after, productId],
+    );
     await conn.query(
       `INSERT INTO stock_movements (product_id, type, qty, before_qty, after_qty, reference, note, actor)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -588,8 +591,8 @@ export async function previewPromo(code: string, subtotal: number): Promise<Prom
 
   const rows = await query<PromoRow>(
     `SELECT * FROM promos WHERE code = ? AND active = 1
-       AND (starts_at IS NULL OR starts_at <= UTC_TIMESTAMP())
-       AND (ends_at IS NULL OR ends_at >= UTC_TIMESTAMP())
+       AND (starts_at IS NULL OR starts_at <= CURRENT_TIMESTAMP)
+       AND (ends_at IS NULL OR ends_at >= CURRENT_TIMESTAMP)
      LIMIT 1`,
     [normalized],
   );
@@ -790,7 +793,7 @@ export async function archiveTable(id: number, actor: string): Promise<void> {
 export async function listSettings(): Promise<Record<string, string>> {
   const values = { ...DEFAULT_SETTINGS };
   if (!hasDatabase()) return values;
-  const rows = await query<{ key: string; value: string }>("SELECT `key`, `value` FROM settings");
+  const rows = await query<{ key: string; value: string }>('SELECT "key", "value" FROM settings');
   for (const row of rows) values[row.key] = row.value;
   return values;
 }
@@ -805,7 +808,8 @@ export async function updateSettings(
     if (!SETTING_KEYS.has(key)) continue;
     const value = typeof raw === "string" ? raw.trim().slice(0, 500) : String(raw ?? "");
     await execute(
-      "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+      `INSERT INTO settings ("key", "value") VALUES (?, ?)
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
       [key, value],
     );
     changed.push(key);
@@ -961,7 +965,7 @@ export async function decideRefund(
 
   if (decision === "ditolak") {
     await execute(
-      "UPDATE refund_requests SET status = 'ditolak', decided_by = ?, decision_note = ?, decided_at = UTC_TIMESTAMP() WHERE id = ?",
+      "UPDATE refund_requests SET status = 'ditolak', decided_by = ?, decision_note = ?, decided_at = CURRENT_TIMESTAMP WHERE id = ?",
       [actor, clean(note, 255) || null, id],
     );
     await recordAudit(actor, "refund.reject", "order", request.order_code);
@@ -1023,7 +1027,7 @@ export async function decideRefund(
       [order.id, actor, clean(note, 160) || "Refund disetujui admin."],
     );
     await conn.query(
-      "UPDATE refund_requests SET status = 'disetujui', decided_by = ?, decision_note = ?, decided_at = UTC_TIMESTAMP() WHERE id = ?",
+      "UPDATE refund_requests SET status = 'disetujui', decided_by = ?, decision_note = ?, decided_at = CURRENT_TIMESTAMP WHERE id = ?",
       [actor, clean(note, 255) || null, id],
     );
   });

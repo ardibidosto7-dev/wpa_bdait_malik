@@ -1,6 +1,5 @@
 import { randomInt } from "node:crypto";
-import type { PoolConnection } from "mysql2/promise";
-import { execute, hasDatabase, query, transaction } from "./db";
+import { execute, hasDatabase, query, transaction, type DbConnection } from "./db";
 import { HttpError } from "./api";
 import { getProductsByIds, getTables } from "./catalog";
 import { numberSetting, getSettings } from "./settings";
@@ -74,7 +73,7 @@ export async function createOrder(
 ): Promise<CreatedOrder> {
   if (!hasDatabase()) {
     throw new HttpError(
-      "Database belum dikonfigurasi. Isi DB_HOST atau DATABASE_URL, lalu jalankan db:migrate dan db:seed.",
+      "Database belum dikonfigurasi. Isi DATABASE_URL dari Neon, lalu jalankan db:migrate dan db:seed.",
       503,
     );
   }
@@ -201,8 +200,8 @@ export async function createOrder(
     const promos = await query<PromoRow>(
       `SELECT id, code, type, value, max_discount, min_spend, usage_limit, used_count, active
        FROM promos WHERE code = ? AND active = 1
-         AND (starts_at IS NULL OR starts_at <= UTC_TIMESTAMP())
-         AND (ends_at IS NULL OR ends_at >= UTC_TIMESTAMP())
+         AND (starts_at IS NULL OR starts_at <= CURRENT_TIMESTAMP)
+         AND (ends_at IS NULL OR ends_at >= CURRENT_TIMESTAMP)
        LIMIT 1`,
       [code],
     );
@@ -483,7 +482,7 @@ export async function expireStaleOrders(): Promise<number> {
   const rows = await query<{ id: number; code: string }>(
     `SELECT id, code FROM orders
      WHERE status = 'menunggu_pembayaran' AND payment_status = 'unpaid'
-       AND payment_method = 'cash' AND created_at < UTC_TIMESTAMP() - INTERVAL ? MINUTE
+       AND payment_method = 'cash' AND created_at < CURRENT_TIMESTAMP - (? * INTERVAL '1 minute')
      LIMIT 50`,
     [minutes],
   );
@@ -785,7 +784,10 @@ export async function confirmPayment(
         throw new HttpError(`Stok ${product.name} tidak cukup (tersisa ${before}).`, 409);
       }
 
-      await conn.query("UPDATE products SET stock = ? WHERE id = ?", [before - qty, product.id]);
+      await conn.query(
+        "UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [before - qty, product.id],
+      );
       await conn.query(
         `INSERT INTO stock_movements (product_id, type, qty, before_qty, after_qty, reference, note, actor)
          VALUES (?, 'out', ?, ?, ?, ?, ?, ?)`,
@@ -794,7 +796,7 @@ export async function confirmPayment(
     }
 
     await conn.query(
-      `UPDATE orders SET status = 'dibayar', payment_status = 'paid', paid_at = UTC_TIMESTAMP(),
+      `UPDATE orders SET status = 'dibayar', payment_status = 'paid', paid_at = CURRENT_TIMESTAMP,
          confirmed_by = ?, shift_id = COALESCE(shift_id, ?) WHERE id = ?`,
       [actor, shiftId, order.id],
     );
@@ -813,7 +815,7 @@ export async function confirmPayment(
   await recordAudit(actor, "order.confirm_payment", "order", code);
 }
 
-export async function restoreStock(conn: PoolConnection, orderId: number): Promise<void> {
+export async function restoreStock(conn: DbConnection, orderId: number): Promise<void> {
   const [items] = (await conn.query(
     `SELECT i.product_id, SUM(i.qty) AS qty FROM order_items i
      WHERE i.order_id = ? GROUP BY i.product_id`,
@@ -831,7 +833,10 @@ export async function restoreStock(conn: PoolConnection, orderId: number): Promi
 
     const before = Number(product.stock);
     const qty = Number(item.qty);
-    await conn.query("UPDATE products SET stock = ? WHERE id = ?", [before + qty, product.id]);
+    await conn.query(
+      "UPDATE products SET stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [before + qty, product.id],
+    );
     await conn.query(
       `INSERT INTO stock_movements (product_id, type, qty, before_qty, after_qty, reference, note)
        VALUES (?, 'return', ?, ?, ?, 'refund', 'Stok dikembalikan karena pesanan dibatalkan')`,
