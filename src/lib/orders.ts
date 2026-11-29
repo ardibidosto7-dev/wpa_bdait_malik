@@ -94,7 +94,22 @@ export async function createOrder(
   assert(input.items.length <= 40, "Terlalu banyak jenis item dalam satu pesanan.");
 
   if (phone) assert(/^[0-9+\-\s]{8,24}$/.test(phone), "Nomor HP tidak valid.");
-  if (input.type === "delivery") assert(address.length >= 8, "Alamat pengantaran wajib diisi.");
+  if (input.type === "delivery") {
+    try {
+      const url = new URL(address);
+      const host = url.hostname.toLowerCase();
+      assert(
+        url.protocol === "https:" &&
+          (host === "google.com" ||
+            host.endsWith(".google.com") ||
+            host === "goo.gl" ||
+            host === "maps.app.goo.gl"),
+        "Lokasi Google Maps yang valid wajib dipilih.",
+      );
+    } catch {
+      throw new HttpError("Lokasi Google Maps yang valid wajib dipilih.", 400);
+    }
+  }
 
   if (options.idempotencyKey) {
     const existing = await query<{ code: string; total: number; payment_method: PaymentMethod; payment_status: PaymentStatus; status: OrderStatus }>(
@@ -464,6 +479,7 @@ export type StaffOrderRow = {
   customerName: string;
   type: Order["type"];
   tableCode: string | null;
+  address: string | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -516,6 +532,7 @@ export async function listOrders(limit = 30): Promise<StaffOrderRow[]> {
     customer_name: string;
     type: Order["type"];
     table_code: string | null;
+    address: string | null;
     status: OrderStatus;
     payment_method: PaymentMethod;
     payment_status: PaymentStatus;
@@ -523,7 +540,7 @@ export async function listOrders(limit = 30): Promise<StaffOrderRow[]> {
     created_at: Date;
     item_count: number;
   }>(
-    `SELECT o.code, o.customer_name, o.type, o.table_code, o.status, o.payment_method,
+    `SELECT o.code, o.customer_name, o.type, o.table_code, o.address, o.status, o.payment_method,
             o.payment_status, o.total, o.created_at,
             (SELECT COALESCE(SUM(i.qty), 0) FROM order_items i WHERE i.order_id = o.id) AS item_count
      FROM orders o
@@ -537,6 +554,7 @@ export async function listOrders(limit = 30): Promise<StaffOrderRow[]> {
     customerName: row.customer_name,
     type: row.type,
     tableCode: row.table_code,
+    address: row.address,
     status: row.status,
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,

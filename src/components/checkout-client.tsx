@@ -39,6 +39,8 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
   const [type, setType] = useState<OrderType>("dine-in");
   const [tableCode, setLocalTable] = useState(storedTable ?? tables[0]?.code ?? "");
   const [address, setAddress] = useState("");
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [payment, setPayment] = useState<PaymentMethod>("cash");
   const [promoInput, setPromoInput] = useState("");
@@ -115,6 +117,48 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
     setPromoMessage(null);
   }
 
+  function isGoogleMapsUrl(value: string) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      return (
+        host === "google.com" ||
+        host.endsWith(".google.com") ||
+        host === "goo.gl" ||
+        host === "maps.app.goo.gl"
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function useCurrentLocation() {
+    setLocationMessage(null);
+    if (!navigator.geolocation) {
+      setLocationMessage("Browser tidak mendukung lokasi saat ini.");
+      return;
+    }
+
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setAddress(`https://www.google.com/maps?q=${latitude},${longitude}`);
+        setLocationMessage("Lokasi Google Maps berhasil dipilih.");
+        setLocationBusy(false);
+      },
+      (error) => {
+        const message =
+          error.code === error.PERMISSION_DENIED
+            ? "Izin lokasi ditolak. Aktifkan lokasi atau tempel tautan Google Maps."
+            : "Lokasi tidak dapat ditemukan. Coba lagi atau tempel tautan Google Maps.";
+        setLocationMessage(message);
+        setLocationBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 },
+    );
+  }
+
   if (!hydrated) {
     return <div className="skeleton mt-6 h-40 rounded-2xl" />;
   }
@@ -142,7 +186,9 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
 
     if (name.trim().length < 2) return setError("Isi nama pemesan minimal 2 karakter.");
     if (phone && !/^[0-9+\-\s]{8,24}$/.test(phone.trim())) return setError("Nomor HP belum valid.");
-    if (type === "delivery" && address.trim().length < 8) return setError("Alamat pengantaran wajib diisi.");
+    if (type === "delivery" && !isGoogleMapsUrl(address.trim())) {
+      return setError("Pilih lokasi saat ini atau tempel tautan Google Maps yang valid.");
+    }
     if (type === "dine-in" && !tableCode) return setError("Pilih nomor meja dulu.");
 
     setSubmitting(true);
@@ -304,19 +350,55 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
 
         {type === "delivery" ? (
           <div className="mt-3">
-            <label htmlFor="alamat" className="label">
-              Alamat pengantaran <span className="text-clay">*</span>
+            <label htmlFor="alamat-maps" className="label">
+              Lokasi tujuan pengantaran <span className="text-clay">*</span>
             </label>
-            <textarea
-              id="alamat"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              rows={2}
-              className="field resize-none"
-              placeholder="Nama jalan, nomor rumah, patokan"
-              required
-              maxLength={255}
-            />
+            <button
+              type="button"
+              onClick={useCurrentLocation}
+              disabled={locationBusy}
+              className="btn btn-secondary w-full"
+            >
+              {locationBusy ? "Mencari lokasi…" : "📍 Gunakan lokasi saat ini"}
+            </button>
+
+            <div className="mt-2">
+              <label htmlFor="alamat-maps" className="text-[10.5px] font-semibold text-ink-soft">
+                Atau tempel tautan Google Maps
+              </label>
+              <input
+                id="alamat-maps"
+                type="url"
+                value={address}
+                onChange={(event) => {
+                  setAddress(event.target.value);
+                  setLocationMessage(null);
+                }}
+                className="field mt-1"
+                placeholder="https://maps.google.com/..."
+                required
+                maxLength={255}
+              />
+            </div>
+            {locationMessage ? (
+              <p
+                className={`mt-1.5 text-[10.5px] ${
+                  address && isGoogleMapsUrl(address) ? "text-leaf" : "text-clay"
+                }`}
+              >
+                {locationMessage}
+              </p>
+            ) : null}
+            {address && isGoogleMapsUrl(address) ? (
+              <a
+                href={address}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 block text-[10.5px] font-semibold text-clay underline"
+              >
+                Buka lokasi di Google Maps
+              </a>
+            ) : null}
             <p className="mt-1 text-[10.5px] text-muted">
               Ongkir {formatIDR(Number(settings.delivery_fee ?? 0))} untuk radius{" "}
               {settings.delivery_max_km ?? 5} km.

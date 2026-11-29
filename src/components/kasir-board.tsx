@@ -311,6 +311,16 @@ export function KasirBoard({ initialOrders, initialSummary, dbReady }: Props) {
                         <span className="font-semibold text-clay">belum dibayar</span>
                       )}
                     </p>
+                    {order.type === "delivery" && order.address ? (
+                      <a
+                        href={order.address}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1.5 block text-[10.5px] font-semibold text-clay underline"
+                      >
+                        📍 Buka lokasi pengantaran
+                      </a>
+                    ) : null}
                   </div>
                   <p className="shrink-0 text-[13px] font-bold">{formatIDR(order.total)}</p>
                 </div>

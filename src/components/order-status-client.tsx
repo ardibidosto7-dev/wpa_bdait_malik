@@ -172,6 +172,17 @@ export function OrderStatusClient({ initialOrder, notes, whatsapp, bank, receipt
             <h2 className="text-[13px] font-bold">Pembayaran</h2>
             <p className="mt-0.5 text-[11px] text-muted">{PAYMENT_LABEL[order.paymentMethod]}</p>
           </div>
+
+          {order.type === "delivery" && order.address ? (
+            <a
+              href={order.address}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 block rounded-xl border border-line px-3 py-2 text-[11px] font-semibold text-clay"
+            >
+              📍 Buka lokasi tujuan pengantaran di Google Maps
+            </a>
+          ) : null}
           <p className="text-[15px] font-bold">{formatIDR(order.total)}</p>
         </div>
 
