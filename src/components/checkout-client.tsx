@@ -26,6 +26,24 @@ const PAYMENTS: { value: PaymentMethod; label: string; hint: string }[] = [
   { value: "transfer", label: "Transfer bank", hint: "Tunjukkan bukti ke kasir" },
 ];
 
+function createIdempotencyKey() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+
+  const bytes = new Uint8Array(16);
+  if (typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
+  }
+
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function CheckoutClient({ settings, tables, dbReady }: Props) {
   const router = useRouter();
   const hydrated = useCartStore((state) => state.hydrated);
@@ -62,7 +80,7 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
     } catch {
       // data tamu opsional
     }
-    idempotencyKey.current = crypto.randomUUID();
+    idempotencyKey.current = createIdempotencyKey();
   }, []);
 
   const subtotal = useMemo(() => cartSubtotal(lines), [lines]);
@@ -191,13 +209,14 @@ export function CheckoutClient({ settings, tables, dbReady }: Props) {
     }
     if (type === "dine-in" && !tableCode) return setError("Pilih nomor meja dulu.");
 
+    if (!idempotencyKey.current) idempotencyKey.current = createIdempotencyKey();
     setSubmitting(true);
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey.current || crypto.randomUUID(),
+          "Idempotency-Key": idempotencyKey.current,
         },
         body: JSON.stringify({
           customerName: name.trim(),

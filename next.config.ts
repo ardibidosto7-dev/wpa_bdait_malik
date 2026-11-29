@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  allowedDevOrigins: ["192.168.1.52"],
   images: {
     // Gambar katalog sudah dikompresi (WebP/PNG kecil) dan disajikan dari CDN Vercel.
     formats: ["image/webp"],
