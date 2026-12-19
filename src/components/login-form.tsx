@@ -95,12 +95,6 @@ export function LoginForm({ next }: Props) {
         Akun staf hanya untuk kasir dan admin. Pelanggan tidak perlu masuk.
       </p>
 
-      <div className="rounded-xl border border-line bg-white px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-        <p className="font-semibold text-ink-soft">Akun demo setelah seeding</p>
-        <p className="mt-0.5">admin · PIN 246810 — akses dasbor</p>
-        <p>kasir · PIN 112233 — akses antrean</p>
-      </div>
-
       <Link href="/menu" className="block text-center text-[11.5px] font-semibold text-clay">
         Kembali ke menu pelanggan
       </Link>

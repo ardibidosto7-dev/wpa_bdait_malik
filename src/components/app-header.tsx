@@ -16,12 +16,12 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line-soft bg-cream/85 backdrop-blur-md">
       <div className="app-shell flex h-14 items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Beranda cafe bdait malik">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Beranda Sronche Coffe">
           <span className="grid size-9 place-items-center rounded-xl bg-ink text-sm font-bold text-sand">
-            bd
+            SC
           </span>
           <span className="leading-tight">
-            <span className="block text-[13.5px] font-bold tracking-tight text-ink">cafe bdait malik</span>
+            <span className="block text-[13.5px] font-bold tracking-tight text-ink">Sronche Coffe</span>
             <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
               cafe &amp; kelontong
             </span>
